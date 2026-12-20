@@ -151,7 +151,11 @@ final class AccountManagementViewModel: ObservableObject {
     func beginDeactivation() {
         otpCode = ""
         errorMessage = nil
-        flowState = .chooseVerification
+        if profile?.signInMethod == .device && availableIdentityVerificationChannels.isEmpty {
+            flowState = .finalConfirmation(.device)
+        } else {
+            flowState = .chooseVerification
+        }
     }
 
     func cancelFlow() {

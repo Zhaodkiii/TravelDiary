@@ -29,7 +29,7 @@ struct URLSessionNetworkTransport: SupportNetworkTransport {
         let requestId = request.value(forHTTPHeaderField: "X-Request-ID") ?? "-"
 
         let requestHeaders = NetworkLogSanitizer.headersPreview(request.allHTTPHeaderFields)
-        let privatePrint = ["/ai-runtime/", "/ai-production/", "/billing/", "/print/", "/support/", "/diary-customizations/", "/diary-presets/", "/device/register/"].contains { request.url?.path.contains($0) == true }
+        let privatePrint = ["/auth/", "/otp/", "/deactivation/", "/accounts/", "/ai-runtime/", "/ai-production/", "/billing/", "/print/", "/support/", "/diary-customizations/", "/diary-presets/", "/device/register/"].contains { request.url?.path.contains($0) == true }
         let requestBody = privatePrint ? "<private payload>" : NetworkLogSanitizer.bodyFullUTF8(data: request.httpBody, contentType: request.value(forHTTPHeaderField: "Content-Type"))
 
         logger.info(
@@ -47,7 +47,7 @@ struct URLSessionNetworkTransport: SupportNetworkTransport {
 
         let roundTripStart = Date()
         do {
-            let (data, response) = try await session.data(for: request, delegate: nil)
+            let (data, response) = try await session.data(for: request, delegate: SparkAPIRedirectPolicy.shared)
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw SupportNetworkError.invalidResponse
             }
@@ -177,5 +177,64 @@ private enum NetworkLogSanitizer {
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
             .replacingOccurrences(of: "\n", with: "\\n")
+    }
+}
+
+
+/// Only the application's own API receives installation context. Do not forward
+/// request bodies, tokens or app metadata through cross-origin HTTP redirects.
+nonisolated enum SparkAPIContext {
+    static func accepts(_ url: URL) -> Bool {
+        let base = AppEnvironment.current.apiBaseURL
+        guard let host = base.host, base.scheme?.lowercased() == "https" else { return false }
+        return url.scheme?.lowercased() == "https"
+            && url.host?.lowercased() == host.lowercased()
+            && (url.port ?? 443) == (base.port ?? 443)
+            && url.user == nil && url.password == nil
+            && url.path.hasPrefix("/api/")
+    }
+
+    static func apply(to request: inout URLRequest, bundleID: String? = Bundle.main.bundleIdentifier) {
+        request.setValue(nil, forHTTPHeaderField: "X-Bundle-ID")
+        guard let url = request.url, accepts(url), let bundleID, !bundleID.isEmpty else { return }
+        request.setValue(bundleID, forHTTPHeaderField: "X-Bundle-ID")
+    }
+
+    // App Store installs may omit this profile. Leave the field absent when unknown.
+    static let pushEnvironment: String? = {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return pushEnvironment(in: data)
+    }()
+
+    static func pushEnvironment(in profile: Data) -> String? {
+        guard let start = profile.range(of: Data("<plist".utf8)),
+              let end = profile.range(of: Data("</plist>".utf8), in: start.upperBound..<profile.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(
+                  from: profile[start.lowerBound..<end.upperBound], format: nil
+              ) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any] else { return nil }
+        switch entitlements["aps-environment"] as? String {
+        case "development": return "sandbox"
+        case "production": return "production"
+        default: return nil
+        }
+    }
+}
+
+private nonisolated final class SparkAPIRedirectPolicy: NSObject, URLSessionTaskDelegate {
+    static let shared = SparkAPIRedirectPolicy()
+
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        guard let source = task.originalRequest?.url, let target = request.url,
+              source.scheme == target.scheme, source.host == target.host, source.port == target.port,
+              target.user == nil, target.password == nil, target.path.hasPrefix("/api/") else {
+            completionHandler(nil)
+            return
+        }
+        completionHandler(request)
     }
 }

@@ -187,6 +187,7 @@ actor AuthTokenProvider {
         }
 
         var urlRequest = URLRequest(url: url(for: refreshPath))
+        SparkAPIContext.apply(to: &urlRequest)
         urlRequest.httpMethod = SupportHTTPMethod.post.rawValue
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         urlRequest.setValue(RequestIdGenerator.make(), forHTTPHeaderField: "X-Request-ID")

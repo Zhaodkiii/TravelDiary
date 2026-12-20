@@ -8,6 +8,7 @@ struct AliyunOSSRuntimeConfig: Sendable {
     let bucketName: String
     let region: String
     let endpointURL: String
+    private(set) var objectPrefix = "TravelDiaryClient"
     /// STS 过期时间（服务端 `expiration` 为 Unix 秒时解析；缺失则视为未知）
     let credentialExpiresAt: Date?
 
@@ -34,6 +35,12 @@ struct AliyunOSSRuntimeConfig: Sendable {
         let endpoint = response.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !bucket.isEmpty, !region.isEmpty, !endpoint.isEmpty else { return nil }
 
+        let prefix = (response.objectPrefix ?? "TravelDiaryClient").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !prefix.isEmpty, !prefix.contains("\\"),
+              prefix.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({
+                  !$0.isEmpty && $0 != "." && $0 != ".."
+              }) else { return nil }
+        self.objectPrefix = prefix
         self.accessKeyId = response.accessKeyId
         self.accessKeySecret = response.accessKeySecret
         self.securityToken = response.securityToken

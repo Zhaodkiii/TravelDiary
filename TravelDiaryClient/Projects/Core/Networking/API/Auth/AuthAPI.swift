@@ -67,6 +67,9 @@ struct SupportAuthAPI {
 
     /// 冷启动刷新当前账号会话（含最新 `is_pro`），对齐 Spark `SparkAuthAPI.CurrentSessionResult`。
     struct CurrentSessionResult: Decodable, Sendable {
+        var bundleId: String? = nil
+        var identityScope: String? = nil
+        var sessionRevision: Int? = nil
         let userId: Int64
         let email: String?
         let displayName: String?
@@ -171,6 +174,10 @@ struct SupportAuthAPI {
             request: .init(method: .get, path: "/api/v1/auth/session/", strategy: .init(requiresAuth: true))
         )
         let result = try await configuration.executeDecoded(CurrentSessionResult.self, operation: operation)
+        if let returnedBundle = result.bundleId, !returnedBundle.isEmpty,
+           returnedBundle != Bundle.main.bundleIdentifier {
+            throw SupportNetworkError.invalidResponse
+        }
         configuration.logger.info(
             "认证解码：当前会话刷新成功 userId=\(result.userId) isPro=\(result.isPro ?? false) isDeviceAccount=\(result.isDeviceAccount ?? false)",
             module: .auth

@@ -59,6 +59,7 @@ enum AccountVerificationChannel: Equatable, Sendable {
 }
 
 enum AccountDeactivationVerification: Equatable, Sendable {
+    case device
     case apple(identityToken: String, authorizationCode: String?, userIdentifier: String)
     case phone(otpID: String, code: String)
     case email(otpID: String, code: String)

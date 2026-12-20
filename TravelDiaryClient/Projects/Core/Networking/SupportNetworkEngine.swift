@@ -253,6 +253,7 @@ final class SupportNetworkEngine {
         }
 
         try await authProvider.requireSession(generation)
+        SparkAPIContext.apply(to: &urlRequest)
         let transportResponse = try await transport.send(urlRequest)
         try await authProvider.requireSession(generation)
         if let cacheKey, request.strategy.allowETag {

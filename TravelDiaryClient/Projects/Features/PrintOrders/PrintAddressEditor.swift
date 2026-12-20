@@ -4,8 +4,12 @@ struct PrintAddressEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: PrintAddress
     @State private var attemptedSave = false
-    @State private var choosingRegion = false
-    @State private var pickerDataset: RegionDataset?
+    private struct RegionPickerPresentation: Identifiable {
+        let id = UUID()
+        let dataset: RegionDataset
+    }
+
+    @State private var regionPicker: RegionPickerPresentation?
     @ObservedObject private var regionRepository = RegionRepository.shared
     @FocusState private var inputFocused: Bool
     let regions: [String]
@@ -28,9 +32,9 @@ struct PrintAddressEditor: View {
                 }
                 Section {
                     Button {
-                        inputFocused=false
-                        pickerDataset=regionRepository.dataset
-                        choosingRegion=pickerDataset != nil
+                        guard let dataset = regionRepository.dataset else { return }
+                        inputFocused = false
+                        regionPicker = RegionPickerPresentation(dataset: dataset)
                     } label: {
                         HStack {
                             Text("所在地区").foregroundStyle(.primary)
@@ -79,11 +83,9 @@ struct PrintAddressEditor: View {
                 }
         }.tint(DiaryLibraryStyle.accent)
             .task { await regionRepository.checkForUpdates() }
-            .sheet(isPresented:$choosingRegion) {
-                if let pickerDataset {
-                    PrintRegionPicker(dataset:pickerDataset,address:draft) { selection in
-                        draft.select(selection,shippingRegions:regions)
-                    }
+            .sheet(item: $regionPicker) { presentation in
+                PrintRegionPicker(dataset: presentation.dataset, address: draft) { selection in
+                    draft.select(selection, shippingRegions: regions)
                 }
             }
     }

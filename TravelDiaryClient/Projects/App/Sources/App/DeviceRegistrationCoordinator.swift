@@ -133,7 +133,8 @@ final class DeviceRegistrationCoordinator {
         let request = DeviceRegistrationRequest(
             deviceID: info.installationDeviceID,
             userID: userID,
-            pushToken: PushAdapter.shared.token,
+            pushToken: PushAdapter.shared.notificationsEnabled == false ? "" : PushAdapter.shared.token,
+            pushEnvironment: SparkAPIContext.pushEnvironment,
             notificationsEnabled: PushAdapter.shared.notificationsEnabled,
             appVersion: info.appVersion,
             buildVersion: info.buildVersion,

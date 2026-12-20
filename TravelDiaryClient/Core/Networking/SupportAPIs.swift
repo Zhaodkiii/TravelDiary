@@ -4,6 +4,7 @@ struct DeviceRegistrationRequest: Codable, Sendable, Equatable {
     var deviceID: String
     var userID: Int64?
     var pushToken: String?
+    var pushEnvironment: String? = nil
     var notificationsEnabled: Bool?
     var appVersion: String
     var buildVersion: String
@@ -26,6 +27,7 @@ struct DeviceRegistrationRequest: Codable, Sendable, Equatable {
         case deviceID = "deviceId"
         case userID = "userId"
         case pushToken = "pushToken"
+        case pushEnvironment
         case notificationsEnabled = "notificationsEnabled"
         case appVersion = "appVersion"
         case buildVersion = "buildVersion"
@@ -332,6 +334,7 @@ struct OSSCredentialsResponse: Decodable, Sendable {
     let expiration: String?
     let endpoint: String
     let bucket: String
+    let objectPrefix: String?
     let region: String?
 
     init(from decoder: Decoder) throws {
@@ -355,6 +358,8 @@ struct OSSCredentialsResponse: Decodable, Sendable {
         }
         self.endpoint =
             (try? container.decode(String.self, forKey: .key("endpoint"))) ?? ""
+        self.objectPrefix = try container.decodeIfPresent(String.self, forKey: .key("objectPrefix"))
+            ?? container.decodeIfPresent(String.self, forKey: .key("object_prefix"))
         self.bucket =
             (try? container.decode(String.self, forKey: .key("bucketName"))) ??
             (try? container.decode(String.self, forKey: .key("bucket"))) ?? ""
@@ -409,5 +414,62 @@ struct SupportOCRAPI {
             )
         )
         return try await configuration.executeDecoded(OCRSTSCredentialsResponse.self, operation: operation)
+    }
+}
+
+/// Shared SparkService version contract. Keep the exact iOS casing used by app_version.
+extension SupportBackend {
+    struct VersionDecision: Decodable, Sendable {
+        let checkLogId: Int?
+        let hasUpdate: Bool
+        let forceUpdate: Bool?
+        let updateTitle: String?
+        let updateMessage: String?
+        let releaseNotes: String?
+        let downloadUrl: String?
+
+        var appStoreLink: URL? {
+            guard let downloadUrl, let url = URL(string: downloadUrl),
+                  url.scheme == "https", url.host == "apps.apple.com",
+                  url.user == nil, url.password == nil, url.port == nil,
+                  url.lastPathComponent == "id6824512234" else { return nil }
+            return url
+        }
+    }
+
+    func checkVersion(channel: String) async throws -> VersionDecision {
+        let info = SupportSystemInfo.shared
+        let operation = CacheableSupportNetworkOperation(
+            name: "Version.Check", apiName: "VersionAPI",
+            request: .init(method: .get, path: "/api/v1/version/check/", queryItems: [
+                URLQueryItem(name: "version", value: info.appVersion),
+                URLQueryItem(name: "build", value: info.buildVersion),
+                URLQueryItem(name: "platform", value: "iOS"),
+                URLQueryItem(name: "device_id", value: info.installationDeviceID),
+                URLQueryItem(name: "bundle_id", value: info.bundleIdentifier),
+                URLQueryItem(name: "channel", value: channel),
+                URLQueryItem(name: "system_version", value: info.systemVersion)
+            ], strategy: .init(serialKey: "version.check", isIdempotent: true))
+        )
+        return try await configuration.executeDecoded(VersionDecision.self, operation: operation)
+    }
+
+    func recordVersionAction(_ action: String, checkLogId: Int?) async {
+        guard let checkLogId else { return }
+        let info = SupportSystemInfo.shared
+        struct Payload: Encodable {
+            let action: String
+            let checkLogId: Int
+            let deviceId: String
+            let bundleId: String
+            let platform = "iOS"
+        }
+        let payload = Payload(action: action, checkLogId: checkLogId,
+                              deviceId: info.installationDeviceID, bundleId: info.bundleIdentifier)
+        let operation = CacheableSupportNetworkOperation(
+            name: "Version.Action", apiName: "VersionAPI",
+            request: .init(method: .post, path: "/api/v1/version/action/", body: .json(AnyEncodable(payload)))
+        )
+        _ = try? await configuration.execute(operation)
     }
 }

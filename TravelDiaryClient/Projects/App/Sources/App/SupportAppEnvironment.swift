@@ -7,7 +7,7 @@ enum SupportAppEnvironment: String, CaseIterable, Sendable {
     case staging
     case production
 
-    static let current: SupportAppEnvironment = {
+    nonisolated static let current: SupportAppEnvironment = {
         #if DEBUG
         return .debug
         #elseif STAGING
@@ -17,7 +17,7 @@ enum SupportAppEnvironment: String, CaseIterable, Sendable {
         #endif
     }()
 
-    var apiBaseURL: URL {
+    nonisolated var apiBaseURL: URL {
         switch self {
         case .debug:
             return URL(string: "https://diary-dev.dreamwhale.top")!

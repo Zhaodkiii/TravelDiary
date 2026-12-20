@@ -48,6 +48,7 @@ struct AccountDeactivationSubmitRequest: Codable, Sendable {
 
 struct AccountDeactivationVerificationPayload: Codable, Sendable {
     let type: String
+    var deviceSecret: String? = nil
     let identityToken: String?
     let authorizationCode: String?
     let userIdentifier: String?
@@ -56,6 +57,7 @@ struct AccountDeactivationVerificationPayload: Codable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case type
+        case deviceSecret
         case identityToken = "identityToken"
         case authorizationCode = "authorizationCode"
         case userIdentifier = "userIdentifier"

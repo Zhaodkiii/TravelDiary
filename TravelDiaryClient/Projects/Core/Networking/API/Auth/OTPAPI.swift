@@ -12,7 +12,7 @@ struct SupportOTPAPI {
     }
 
     /// 需要携带鉴权 Header 的场景：账号已登录后再次校验或修改登录方式。对齐 Spark `identityAuthScenes`。
-    private static let identityAuthScenes: Set<String> = ["account_deactivation", "identity_bind", "identity_change"]
+    private static let identityAuthScenes: Set<String> = ["account_deactivation", "identity_bind", "identity_change", "identity_reauth"]
 
     /// 对齐 Spark `SparkOTPAPI.OTPVerifyResult`。
     struct OTPVerifyResult: Decodable, Sendable {
