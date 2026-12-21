@@ -7,7 +7,7 @@ import re
 BASE = Path(__file__).resolve().parents[1]
 CLIENTS = [
     (BASE / "TravelDiaryClient", "https://diary.dreamwhale.top", "cn.zhaodk.TravelDiary"),
-    (BASE.parent.parent / "Reference/LookHealthClient/SparkClient/SparkClient",
+    (BASE.parent.parent / "LookHealthClient/SparkClient/SparkClient",
      "https://api.dreamwhale.top", "cn.Zhaodk.Health"),
 ]
 

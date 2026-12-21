@@ -2,10 +2,12 @@
 """Native creation handoff and retained AI regressions; no paid model requests."""
 import subprocess
 from pathlib import Path
+from ios_simulator import default_iphone
 import argparse
 p = argparse.ArgumentParser()
-p.add_argument('--device', default='177E75E9-6752-4FFD-B754-666EB5FB7E16')
+p.add_argument('--device')
 a = p.parse_args()
+a.device = a.device or default_iphone()
 repo = Path(__file__).resolve().parents[1]
 if list(Path('/tmp').glob('traveldiary-*-enabled')) or Path('/tmp/creation-live-enabled').exists():
     raise SystemExit('Paid integration marker active; finish that run first.')

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Explicit paid real-model integration test using the user's local book ZIP."""
+from ios_simulator import default_iphone
 import argparse
 from pathlib import Path
 import shutil
@@ -7,11 +8,12 @@ import subprocess
 import tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--input', type=Path, default=Path('/Users/dream/Downloads/旅行随记 8.zip'))
-parser.add_argument('--output', type=Path, default=Path('/Users/dream/Downloads/旅行随记8-AI验证'))
+parser.add_argument('--input', type=Path, default=Path.home() / 'Downloads/旅行随记 8.zip')
+parser.add_argument('--output', type=Path, default=Path.home() / 'Downloads/旅行随记8-AI验证')
 parser.add_argument('--with-text', action='store_true', help='After layout, run a real editable-text generation test')
-parser.add_argument('--device', default='728BF62D-9E5A-4B7C-ADB4-97534D0A3BBF')
+parser.add_argument('--device')
 args = parser.parse_args()
+args.device = args.device or default_iphone()
 repo = Path(__file__).resolve().parents[1]
 fixture = Path('/tmp/traveldiary-book8-fixture.zip')
 marker = Path('/tmp/traveldiary-book8-integration-enabled')

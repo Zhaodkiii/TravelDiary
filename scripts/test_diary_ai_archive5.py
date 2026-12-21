@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Prepare curated Archive 5 fixtures; --run enables six paid native production flows."""
+from ios_simulator import default_iphone
+from archive5_fixtures import load_fixtures
 import argparse,json,subprocess,shutil,re,html
 from pathlib import Path
 from PIL import Image
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--run',action='store_true')
-p.add_argument('--device',default='177E75E9-6752-4FFD-B754-666EB5FB7E16')
+p.add_argument('--device')
 p.add_argument('--cases',default='8,9,10,11,12,13')
 p.add_argument('--output',type=Path,default=Path('/tmp/archive5-production-matrix'))
-a=p.parse_args(); repo=Path(__file__).resolve().parents[1]
+a=p.parse_args()
+a.device = a.device or default_iphone()
+repo=Path(__file__).resolve().parents[1]
 a.output.mkdir(parents=True,exist_ok=True)
-manifest=json.loads((repo/'scripts/fixtures/archive5/manifest.json').read_text())
+manifest = load_fixtures()
 container=Path(subprocess.check_output(['xcrun','simctl','get_app_container',a.device,'cn.zhaodk.TravelDiary','data'],text=True).strip())
 for case in manifest:
     dest=container/'Documents/DesignFixtures'/case['name']

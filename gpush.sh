@@ -1,5 +1,7 @@
 #!/bin/bash
 
+cd "$(dirname "$0")" || exit 1
+
 # 一步提交并推送
 # 用法: ./gpush.sh "提交信息"
 

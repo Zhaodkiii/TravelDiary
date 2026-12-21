@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Run draft material preparation and submission regressions on an iOS simulator."""
+from ios_simulator import default_iphone
 import argparse
 import subprocess
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--device', default='177E75E9-6752-4FFD-B754-666EB5FB7E16')
+parser.add_argument('--device')
 parser.add_argument('--log', type=Path, default=Path('/tmp/creation-preparation-verification.log'))
 args = parser.parse_args()
+args.device = args.device or default_iphone()
 repo = Path(__file__).resolve().parents[1]
 keep = {'DiaryCreationFlowTests.swift', 'DiaryAIWorkspaceTests.swift', 'DiaryCanvasAITests.swift',
         'DiaryAIBackgroundTests.swift', 'DiaryAIBook8IntegrationTests.swift', 'DiaryAIBook8TextIntegrationTests.swift'}

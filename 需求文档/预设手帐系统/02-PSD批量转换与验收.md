@@ -133,7 +133,7 @@ python3 -m venv .venv
         └── yubeng.diarypreset/
 ```
 
-例如把完整的 `output/城市系列/suzhou.diarypreset` 移动到 `/Users/dream/Documents/project/TravelDiary/TravelDiaryClient/TravelDiaryClient/Projects/App/Resources/DiaryPresets.bundle/城市系列/`。不能只移动 package.json 或素材图片，也不要求同时移动其他本。同一系列可以持续追加新的本包。输出中的报告和源 PSD 留在电脑工具目录，不随本包搬入 App。
+例如把完整的 `output/城市系列/suzhou.diarypreset` 移动到 `Reference/TravelDiaryClient/TravelDiary/TravelDiaryClient/Projects/App/Resources/DiaryPresets.bundle/城市系列/`。不能只移动 package.json 或素材图片，也不要求同时移动其他本。同一系列可以持续追加新的本包。输出中的报告和源 PSD 留在电脑工具目录，不随本包搬入 App。
 
 转换工具负责生成与校验；iOS 构建只负责资源纳入与发布校验，不执行 PSD 转换、不依赖本机 Python 环境。应用启动读取已随 App 打包的目录，不读取电脑源目录。修改电脑资源目录后必须重新编译并安装应用才能在设备上看到新本。
 

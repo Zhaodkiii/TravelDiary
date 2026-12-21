@@ -3,6 +3,7 @@
 
 The exclusions are command-line-only; project settings and test sources are unchanged.
 """
+from ios_simulator import default_iphone
 import argparse
 from pathlib import Path
 import subprocess
@@ -10,10 +11,11 @@ import subprocess
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--destination', default='platform=iOS Simulator,name=iPhone 17 Pro')
+    parser.add_argument('--destination')
     parser.add_argument('--include-import-flow', action='store_true', help='Also run import regressions; the working tree currently has an unrelated photo-filter expectation failure.')
     parser.add_argument('--derived-data', default='/tmp/TravelDiaryCacheBuild')
     args = parser.parse_args()
+    args.destination = args.destination or 'platform=iOS Simulator,id=' + default_iphone()
     root = Path(__file__).resolve().parents[1]
     selected = {'CatalogResponseCacheTests.swift', 'ResourceCacheTests.swift', 'StorageManagementTests.swift',
                 'DiaryPresetTemplateLibraryTests.swift', 'DiaryPresetImportFlowTests.swift',

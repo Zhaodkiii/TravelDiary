@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Run print/payment regression tests independently of legacy XCTest actor errors."""
+from ios_simulator import default_iphone
 import argparse
 from pathlib import Path
 import subprocess
 import tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--destination', default='platform=iOS Simulator,name=iPhone 17 Pro')
+parser.add_argument('--destination')
 parser.add_argument('--derived-data', default=str(Path(tempfile.gettempdir()) / 'TravelDiaryPrintBuild'))
 args = parser.parse_args()
+args.destination = args.destination or 'platform=iOS Simulator,id=' + default_iphone()
 root = Path(__file__).resolve().parent.parent
 # -only-testing limits execution, but Xcode still compiles every test source.
 # The older XCTest classes do not compile under this target's default MainActor setting.

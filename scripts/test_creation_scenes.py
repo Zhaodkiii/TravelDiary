@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Explicit real-model scene tests through the new creation handoff; preserves outputs."""
+from ios_simulator import default_iphone
+from archive5_fixtures import load_fixtures
 import argparse, json, subprocess, shutil
 from pathlib import Path
 from PIL import Image, ImageOps
-p=argparse.ArgumentParser();p.add_argument('--run',action='store_true');p.add_argument('--cases',default='0,1,2,3,4,5');p.add_argument('--device',default='177E75E9-6752-4FFD-B754-666EB5FB7E16');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--run',action='store_true');p.add_argument('--cases',default='0,1,2,3,4,5');p.add_argument('--device');a=p.parse_args()
+a.device = a.device or default_iphone()
 repo=Path(__file__).resolve().parents[1]
+manifest = load_fixtures()
 container=Path(subprocess.check_output(['xcrun','simctl','get_app_container',a.device,'cn.zhaodk.TravelDiary','data'],text=True).strip())
-manifest=json.loads((repo/'scripts/fixtures/archive5/manifest.json').read_text())
 for case in manifest:
  for kind in ['photos','stickers']:
   dest=container/'Documents/DesignFixtures'/case['name']/kind;dest.mkdir(parents=True,exist_ok=True)

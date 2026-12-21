@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run background unit tests; --live explicitly enables one paid Book 8 image generation."""
+from ios_simulator import default_iphone
 import argparse
 import shutil
 import subprocess
@@ -12,9 +13,10 @@ parser.add_argument('--design-flow', action='store_true', help='Run six real coo
 parser.add_argument('--regression', action='store_true', help='Run all eight retained AI/editor regression suites without paid API calls')
 parser.add_argument('--full-flow', action='store_true', help='Run real relayout, text and background benchmark (paid calls)')
 parser.add_argument('--live', action='store_true', help='Generate one real Seedream background and save to simulator Photos')
-parser.add_argument('--device', default='728BF62D-9E5A-4B7C-ADB4-97534D0A3BBF')
+parser.add_argument('--device')
 parser.add_argument('--output', type=Path, default=Path('/tmp/TravelDiaryBackgroundTestResults'))
 args = parser.parse_args()
+args.device = args.device or default_iphone()
 if args.design_case is not None and not args.design_flow: parser.error("--design-case requires --design-flow")
 if args.design_flow: args.full_flow = True
 repo = Path(__file__).resolve().parents[1]

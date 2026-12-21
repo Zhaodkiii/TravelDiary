@@ -5,6 +5,7 @@ No credential is read by this script. Requests use the app's native provider/con
 Original outputs keep each Skill's own poster/container logic; app outputs are pure
 background adaptations. These are not pixel-identical output tasks.
 """
+from ios_simulator import default_iphone
 import argparse
 import fcntl
 import json
@@ -19,9 +20,10 @@ def main():
     parser.add_argument('--round', choices=['reference', 'optimized', 'verify'], default='optimized')
     parser.add_argument('--source', type=Path, required=True, help='One actual source photograph')
     parser.add_argument('--styles', nargs='+', choices=['paper', 'print', 'doodle', 'pastel', 'relic', 'watercolor'], help='Explicit subset; default all available presets')
-    parser.add_argument('--device', default='728BF62D-9E5A-4B7C-ADB4-97534D0A3BBF')
+    parser.add_argument('--device')
     parser.add_argument('--output', type=Path, default=Path('/tmp/DiaryStyleStudyExport'))
     args = parser.parse_args()
+    args.device = args.device or default_iphone()
     print({'reference': 'Up to 12 image + 6 design + 6 review requests',
            'optimized': 'Up to 6 image + 6 design + 6 review requests',
            'verify': '6 review requests only; requires existing optimized files'}[args.round])
